@@ -6,7 +6,7 @@ const APP_PIN = '1346';
 
 // Paste your Apps Script Web App URL here after deployment.
 // Leave empty ('') until you have deployed the Apps Script.
-const APPS_SCRIPT_URL = '';
+const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbziIm54-Po69XcYY099r8AUUFDO6HkPXYzmjzk8MEufVVLJLkRB8JpR4v-WTHoh8v7q/exec';
 
 const APP_VERSION = '1.0.0';
 
