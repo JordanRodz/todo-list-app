@@ -2,7 +2,7 @@
 // IMPORTANT: Set APP_PIN to your chosen 4-digit PIN before
 // deploying. Never commit or share this file with a real PIN.
 // ============================================================
-const APP_PIN = '0000';
+const APP_PIN = '1346';
 
 // Paste your Apps Script Web App URL here after deployment.
 // Leave empty ('') until you have deployed the Apps Script.
