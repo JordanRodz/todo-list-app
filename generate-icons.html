@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Generate PWA Icons</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 500px; margin: 60px auto; padding: 0 20px; }
+    h1 { color: #1B3A5C; }
+    button { background: #1B3A5C; color: white; border: none; padding: 12px 24px; border-radius: 8px; font-size: 16px; cursor: pointer; margin: 8px 4px; }
+    button:hover { background: #2a5483; }
+    canvas { display: none; }
+    .preview { display: flex; gap: 20px; align-items: flex-end; margin: 24px 0; }
+    .preview-item { text-align: center; font-size: 12px; color: #666; }
+    img { display: block; border: 1px solid #eee; border-radius: 8px; }
+    .status { color: #2A9D8F; font-weight: 600; margin-top: 12px; }
+  </style>
+</head>
+<body>
+  <h1>To-Do List — Icon Generator</h1>
+  <p>Click the button below to generate <code>icon-192.png</code> and <code>icon-512.png</code>. Place both files in the <code>todo-list-app/</code> root folder.</p>
+
+  <div class="preview">
+    <div class="preview-item">
+      <img id="preview-192" width="96" height="96" alt="192px preview">
+      <div>192 × 192</div>
+    </div>
+    <div class="preview-item">
+      <img id="preview-512" width="128" height="128" alt="512px preview">
+      <div>512 × 512</div>
+    </div>
+  </div>
+
+  <button onclick="generateIcons()">Download Both Icons</button>
+  <div class="status" id="status"></div>
+
+  <canvas id="canvas"></canvas>
+
+  <script>
+    const SVG_SRC = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="80" fill="#1B3A5C"/>
+  <polyline
+    points="120,270 210,360 392,160"
+    fill="none"
+    stroke="#FFFFFF"
+    stroke-width="56"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+</svg>`;
+
+    const svgBlob = new Blob([SVG_SRC], { type: 'image/svg+xml' });
+    const svgUrl = URL.createObjectURL(svgBlob);
+
+    function renderToCanvas(size) {
+      return new Promise((resolve) => {
+        const canvas = document.getElementById('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        const img = new Image();
+        img.onload = () => {
+          ctx.clearRect(0, 0, size, size);
+          ctx.drawImage(img, 0, 0, size, size);
+          resolve(canvas.toDataURL('image/png'));
+        };
+        img.src = svgUrl;
+      });
+    }
+
+    function download(dataUrl, filename) {
+      const a = document.createElement('a');
+      a.href = dataUrl;
+      a.download = filename;
+      a.click();
+    }
+
+    async function generateIcons() {
+      const status = document.getElementById('status');
+      status.textContent = 'Generating...';
+
+      const png192 = await renderToCanvas(192);
+      document.getElementById('preview-192').src = png192;
+      download(png192, 'icon-192.png');
+
+      await new Promise(r => setTimeout(r, 300));
+
+      const png512 = await renderToCanvas(512);
+      document.getElementById('preview-512').src = png512;
+      download(png512, 'icon-512.png');
+
+      status.textContent = 'Done! Two files downloaded. Place them in the todo-list-app/ folder.';
+      URL.revokeObjectURL(svgUrl);
+    }
+
+    // Render previews on load
+    window.addEventListener('load', async () => {
+      const png192 = await renderToCanvas(192);
+      document.getElementById('preview-192').src = png192;
+      const png512 = await renderToCanvas(512);
+      document.getElementById('preview-512').src = png512;
+    });
+  </script>
+</body>
+</html>

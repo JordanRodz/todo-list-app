@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#1B3A5C">
+
+  <!-- PWA / iOS -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="To-Do">
+  <link rel="apple-touch-icon" href="icon-192.png">
+
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+  <link rel="stylesheet" href="style.css">
+
+  <title>To-Do List</title>
+</head>
+<body>
+
+  <!-- ═══════════════════════════════════════════
+       PIN SCREEN — shown until session is unlocked
+  ═══════════════════════════════════════════ -->
+  <div id="pin-screen" class="pin-screen" role="dialog" aria-modal="true" aria-label="Enter PIN">
+    <div class="pin-inner">
+      <div class="pin-logo">
+        <svg width="56" height="56" viewBox="0 0 512 512" aria-hidden="true">
+          <rect width="512" height="512" rx="80" fill="#1B3A5C"/>
+          <polyline points="120,270 210,360 392,160" fill="none" stroke="#fff" stroke-width="56" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <h1 class="pin-title">To-Do List</h1>
+      <p class="pin-subtitle">Enter your PIN to continue</p>
+      <div class="pin-input-wrap" id="pin-input-wrap">
+        <input
+          id="pin-input"
+          type="password"
+          inputmode="numeric"
+          pattern="[0-9]*"
+          maxlength="4"
+          autocomplete="off"
+          placeholder="••••"
+          aria-label="4-digit PIN"
+        >
+      </div>
+      <p class="pin-error" id="pin-error" aria-live="polite"></p>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════
+       MAIN APP — hidden until PIN unlocked
+  ═══════════════════════════════════════════ -->
+  <div id="app" class="app" hidden>
+
+    <!-- ── TAB CONTENT PANELS ── -->
+    <main class="tab-panels">
+
+      <!-- ────────────────────────────────
+           TAB 1: TODAY
+      ──────────────────────────────── -->
+      <section id="tab-today" class="tab-panel active" role="tabpanel" aria-label="Today">
+
+        <!-- Morning Mode -->
+        <div id="morning-view">
+          <header class="panel-header">
+            <h2 class="panel-title" id="today-date-label">Today</h2>
+            <button class="icon-btn" id="btn-refresh-today" aria-label="Refresh tasks">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/>
+                <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
+              </svg>
+            </button>
+          </header>
+
+          <!-- Carried-forward tasks -->
+          <div id="section-carried" class="task-section" hidden>
+            <div class="section-header">
+              <span class="section-label carried-label">Carried Forward</span>
+              <span class="section-count" id="carried-count"></span>
+            </div>
+            <div id="list-carried" class="task-list"></div>
+          </div>
+
+          <!-- Today's tasks -->
+          <div id="section-today" class="task-section">
+            <div id="list-today" class="task-list">
+              <!-- Skeleton placeholders shown while loading -->
+              <div class="skeleton-card"></div>
+              <div class="skeleton-card"></div>
+              <div class="skeleton-card"></div>
+            </div>
+          </div>
+
+          <!-- Empty state -->
+          <div id="today-empty" class="empty-state" hidden>
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.3">
+              <path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+            </svg>
+            <p>No tasks for today.<br>Tap <strong>Add</strong> to create one.</p>
+          </div>
+        </div>
+
+        <!-- Evening Mode (shown after EVENING_MODE_HOUR) -->
+        <div id="evening-view" hidden>
+          <header class="panel-header">
+            <h2 class="panel-title">Evening Review</h2>
+          </header>
+
+          <div class="summary-card">
+            <div class="summary-numbers">
+              <span class="summary-done" id="evening-done">0</span>
+              <span class="summary-sep"> of </span>
+              <span class="summary-total" id="evening-total">0</span>
+            </div>
+            <div class="summary-label">tasks completed today</div>
+          </div>
+
+          <div id="evening-completed-section" class="task-section" hidden>
+            <div class="section-header">
+              <span class="section-label">Completed</span>
+            </div>
+            <div id="list-evening-completed" class="task-list"></div>
+          </div>
+
+          <div id="evening-remaining-section" class="task-section" hidden>
+            <div class="section-header">
+              <span class="section-label">Remaining</span>
+            </div>
+            <div id="list-evening-remaining" class="task-list"></div>
+          </div>
+
+          <div class="evening-actions">
+            <button class="btn-primary full-width" id="btn-reset-tomorrow">
+              Reset for Tomorrow
+            </button>
+            <button class="btn-ghost full-width" id="btn-back-morning">
+              Back to Morning View
+            </button>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- ────────────────────────────────
+           TAB 2: ADD
+      ──────────────────────────────── -->
+      <section id="tab-add" class="tab-panel" role="tabpanel" aria-label="Add Task" hidden>
+        <header class="panel-header">
+          <h2 class="panel-title">Add Task</h2>
+        </header>
+
+        <!-- New task form -->
+        <form id="form-add-task" class="card-form" novalidate>
+          <div class="form-group">
+            <label class="form-label" for="input-task-title">Task</label>
+            <input
+              id="input-task-title"
+              type="text"
+              class="form-input"
+              placeholder="What needs to get done?"
+              autocomplete="off"
+              required
+              maxlength="200"
+            >
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Category</label>
+            <div class="category-grid" id="category-selector" role="group" aria-label="Select category"></div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="input-task-note">Note <span class="optional">(optional)</span></label>
+            <input
+              id="input-task-note"
+              type="text"
+              class="form-input"
+              placeholder="Additional details"
+              autocomplete="off"
+              maxlength="300"
+            >
+          </div>
+
+          <button type="submit" class="btn-primary full-width">Add to Today</button>
+        </form>
+
+        <!-- Recurring Templates -->
+        <div class="section-divider">
+          <span>Recurring Templates</span>
+        </div>
+
+        <div id="list-templates" class="template-list">
+          <div class="skeleton-card"></div>
+          <div class="skeleton-card"></div>
+        </div>
+
+        <!-- Add new template -->
+        <div class="section-divider">
+          <span>New Template</span>
+        </div>
+
+        <form id="form-add-template" class="card-form" novalidate>
+          <div class="form-group">
+            <label class="form-label" for="input-tpl-title">Title</label>
+            <input
+              id="input-tpl-title"
+              type="text"
+              class="form-input"
+              placeholder='e.g. "Read Book — Chapter [1]"'
+              autocomplete="off"
+              required
+              maxlength="200"
+            >
+            <p class="form-hint">Use [value] for a variable part you can update daily.</p>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Category</label>
+            <div class="category-grid" id="tpl-category-selector" role="group" aria-label="Select category"></div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Schedule</label>
+            <div class="schedule-selector" id="schedule-selector" role="group" aria-label="Select schedule">
+              <button type="button" class="schedule-btn active" data-schedule="daily">Daily</button>
+              <button type="button" class="schedule-btn" data-schedule="weekdays">Weekdays</button>
+              <button type="button" class="schedule-btn" data-schedule="specific">Specific Days</button>
+            </div>
+          </div>
+
+          <div id="day-picker" class="form-group" hidden>
+            <label class="form-label">Days of Week</label>
+            <div class="day-btn-group" role="group" aria-label="Days of week">
+              <button type="button" class="day-btn" data-day="0">Su</button>
+              <button type="button" class="day-btn" data-day="1">Mo</button>
+              <button type="button" class="day-btn" data-day="2">Tu</button>
+              <button type="button" class="day-btn" data-day="3">We</button>
+              <button type="button" class="day-btn" data-day="4">Th</button>
+              <button type="button" class="day-btn" data-day="5">Fr</button>
+              <button type="button" class="day-btn" data-day="6">Sa</button>
+            </div>
+          </div>
+
+          <button type="submit" class="btn-secondary full-width">Save Template</button>
+        </form>
+
+      </section>
+
+      <!-- ────────────────────────────────
+           TAB 3: HISTORY
+      ──────────────────────────────── -->
+      <section id="tab-history" class="tab-panel" role="tabpanel" aria-label="History" hidden>
+        <header class="panel-header">
+          <h2 class="panel-title">History</h2>
+        </header>
+
+        <div class="history-summary" id="history-summary">— tasks completed this week</div>
+
+        <!-- Category filter pills -->
+        <div class="filter-pills" id="filter-pills" role="group" aria-label="Filter by category">
+          <button class="pill active" data-filter="all">All</button>
+          <!-- Category pills injected by JS -->
+        </div>
+
+        <div id="list-history" class="history-list">
+          <div class="skeleton-card"></div>
+          <div class="skeleton-card"></div>
+          <div class="skeleton-card"></div>
+        </div>
+
+        <div id="history-empty" class="empty-state" hidden>
+          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.3">
+            <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+          </svg>
+          <p>No completed tasks yet.<br>Check back after your first productive day.</p>
+        </div>
+      </section>
+
+      <!-- ────────────────────────────────
+           TAB 4: SETTINGS
+      ──────────────────────────────── -->
+      <section id="tab-settings" class="tab-panel" role="tabpanel" aria-label="Settings" hidden>
+        <header class="panel-header">
+          <h2 class="panel-title">Settings</h2>
+        </header>
+
+        <div class="settings-group">
+          <div class="settings-group-label">Recurring Templates</div>
+          <div id="settings-templates" class="template-list"></div>
+        </div>
+
+        <div class="settings-group">
+          <div class="settings-group-label">Display</div>
+          <div class="settings-row">
+            <div class="settings-row-text">
+              <div class="settings-row-title">Show Meals Tasks Today</div>
+              <div class="settings-row-sub">Meals tasks clear at midnight regardless</div>
+            </div>
+            <label class="toggle" aria-label="Show meals tasks">
+              <input type="checkbox" id="toggle-meals" checked>
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="settings-group">
+          <div class="settings-group-label">Data</div>
+          <button class="settings-btn destructive" id="btn-clear-completed">
+            Clear Today's Completed Tasks from View
+          </button>
+        </div>
+
+        <div class="settings-group">
+          <div class="settings-group-label">Configuration</div>
+          <div class="settings-row url-row">
+            <div class="settings-row-text">
+              <div class="settings-row-title">Apps Script URL</div>
+              <div class="settings-row-sub mono" id="display-script-url">Not configured</div>
+            </div>
+          </div>
+          <a class="settings-btn" href="https://github.com/jordanr0004/todo-list-app#readme" target="_blank" rel="noopener">
+            Setup & Help (README)
+          </a>
+        </div>
+
+        <div class="settings-footer">
+          <span id="app-version-label"></span>
+        </div>
+
+      </section>
+
+    </main><!-- /.tab-panels -->
+
+    <!-- ── BOTTOM TAB BAR ── -->
+    <nav class="tab-bar" role="tablist" aria-label="Main navigation">
+      <button class="tab-btn active" role="tab" aria-selected="true"  data-tab="today"   aria-controls="tab-today">
+        <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
+          <polyline points="8 14 10.5 16.5 16 11"/>
+        </svg>
+        <span class="tab-label">Today</span>
+      </button>
+
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="add"     aria-controls="tab-add">
+        <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/>
+        </svg>
+        <span class="tab-label">Add</span>
+      </button>
+
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="history" aria-controls="tab-history">
+        <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+        </svg>
+        <span class="tab-label">History</span>
+      </button>
+
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="settings" aria-controls="tab-settings">
+        <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+        </svg>
+        <span class="tab-label">Settings</span>
+      </button>
+    </nav>
+
+  </div><!-- /#app -->
+
+  <!-- ═══════════════════════════════════════════
+       MODALS
+  ═══════════════════════════════════════════ -->
+
+  <!-- Dismiss confirmation -->
+  <div id="modal-dismiss" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="modal-dismiss-title">
+    <div class="modal-sheet">
+      <h3 class="modal-title" id="modal-dismiss-title">Dismiss Task?</h3>
+      <p class="modal-body" id="modal-dismiss-body">This task will be permanently removed.</p>
+      <div class="modal-actions">
+        <button class="btn-ghost" id="btn-dismiss-cancel">Cancel</button>
+        <button class="btn-destructive" id="btn-dismiss-confirm">Dismiss</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Defer date picker -->
+  <div id="modal-defer" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="modal-defer-title">
+    <div class="modal-sheet">
+      <h3 class="modal-title" id="modal-defer-title">Defer to…</h3>
+      <input type="date" id="input-defer-date" class="form-input" aria-label="Defer date">
+      <div class="modal-actions">
+        <button class="btn-ghost" id="btn-defer-cancel">Cancel</button>
+        <button class="btn-primary" id="btn-defer-confirm">Defer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Loading spinner overlay -->
+  <div id="loading-overlay" class="loading-overlay" hidden aria-hidden="true">
+    <div class="spinner"></div>
+  </div>
+
+  <!-- Toast notification -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- Scripts -->
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./service-worker.js').then((reg) => {
+        console.log('SW registered', reg.scope);
+      }).catch((err) => {
+        console.warn('SW registration failed', err);
+      });
+    }
+  </script>
+</body>
+</html>
