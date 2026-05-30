@@ -374,7 +374,7 @@ function buildTaskCard(task, opts = {}) {
   titleEl.className = 'task-title';
   titleEl.textContent = task.title;
   body.appendChild(titleEl);
-  if (task.notes) {
+  if (task.notes && !task.isRecurring) {
     const noteEl = document.createElement('div');
     noteEl.className = 'task-note';
     noteEl.textContent = task.notes;
